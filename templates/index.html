@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>EcoDrive AI</title>
+
+  <!-- CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Floating leaves -->
+  <div class="leaf"></div>
+  <div class="leaf"></div>
+  <div class="leaf"></div>
+  <div class="leaf"></div>
+  <div class="leaf"></div>
+
+  <div class="container">
+    <h1 class="title">EcoDrive AI</h1>
+    <p class="subtitle">
+      AI-powered Fuel Efficiency, Eco-Speed Advisor & CO₂ Forecasting System
+    </p>
+
+    <!-- VEHICLE SELECTION -->
+    <div class="vehicle-grid">
+      <div class="card" onclick="selectVehicle('car')">
+        <h3>🚗 Car</h3>
+        <p>Predict mileage, CO₂ & eco-driving impact</p>
+      </div>
+
+      <div class="card" onclick="selectVehicle('bike')">
+        <h3>🏍️ Bike</h3>
+        <p>AI-based mileage & emission forecast</p>
+      </div>
+    </div>
+
+    <!-- INPUT FORM -->
+    <div class="result" id="inputBox" style="display:none;">
+      <h2 id="formTitle">Vehicle Details</h2>
+
+      <div id="carForm" style="display:none;">
+        <input id="carMake" placeholder="Car Make (e.g. BMW)">
+        <input id="carModel" placeholder="Car Model (e.g. 1 Series)">
+        <input id="carYear" type="number" placeholder="Manufacturing Year">
+      </div>
+
+      <div id="bikeForm" style="display:none;">
+        <input id="bikeCompany" placeholder="Company Name (e.g. Yamaha)">
+        <input id="bikeVariant" placeholder="Variant Name (e.g. R15 V4)">
+      </div>
+
+      <button onclick="predict()">Predict</button>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="result" id="resultBox" style="display:none;">
+      <h2>📊 AI Results</h2>
+
+      <p><strong>Mileage:</strong> <span class="highlight" id="mileage"></span></p>
+      <p><strong>CO₂ Emission:</strong> <span class="highlight" id="co2"></span></p>
+      <p><strong>CO₂ Level:</strong> <span class="highlight" id="co2Level"></span></p>
+      <p><strong>Eco Speed:</strong> <span class="highlight" id="ecoSpeed"></span></p>
+      <p><strong>Efficiency Gain:</strong> <span class="highlight" id="gain"></span></p>
+
+      <hr class="divider">
+
+      <!-- AI INSIGHTS -->
+      <h3>🤖 AI Driving Insights</h3>
+
+      <p><strong>Driver Type:</strong>
+        <span class="highlight" id="driverType"></span>
+      </p>
+
+      <p><strong>AI Eco Score:</strong>
+        <span class="highlight" id="ecoScore"></span>/100
+      </p>
+
+      <p><strong>AI Predicted CO₂:</strong>
+        <span class="highlight" id="aiCo2"></span> g/km
+      </p>
+
+      <hr class="divider">
+
+      <!-- ECO FORECAST -->
+      <h3>🌱 Eco-Driving Impact</h3>
+
+      <p><strong>Eco Mileage:</strong>
+        <span class="highlight" id="ecoMileage"></span>
+      </p>
+
+      <p><strong>CO₂ at Eco Speed:</strong>
+        <span class="highlight" id="ecoCo2"></span>
+      </p>
+
+      <p><strong>Yearly CO₂ (Normal):</strong>
+        <span class="highlight" id="yearlyNormal"></span>
+      </p>
+
+      <p><strong>Yearly CO₂ (Eco):</strong>
+        <span class="highlight" id="yearlyEco"></span>
+      </p>
+
+      <p><strong>CO₂ Saved / Year:</strong>
+        <span class="highlight" id="yearlySaved"></span>
+      </p>
+
+      <p><strong>🌳 Trees Equivalent:</strong>
+        <span class="highlight" id="trees"></span>
+      </p>
+
+      <!-- WHAT IF -->
+      <hr class="divider">
+
+      <h3>🔮 What-If Simulator</h3>
+      <label>Annual Distance (km)</label>
+      <input
+        type="range"
+        id="kmSlider"
+        min="3000"
+        max="25000"
+        step="500"
+        value="12000"
+        oninput="updateWhatIf(this.value)"
+      >
+
+      <p>Driving:
+        <span class="highlight" id="kmValue">12000</span> km / year
+      </p>
+
+      <!-- CHARTS -->
+      <hr class="divider">
+
+      <h3>📈 CO₂ vs Speed</h3>
+      <canvas id="co2SpeedChartCanvas"></canvas>
+
+      <h3 style="margin-top:40px;">📊 Normal vs Eco CO₂ (Yearly)</h3>
+      <canvas id="yearlyChartCanvas"></canvas>
+
+      <hr class="divider">
+      <hr class="divider">
+
+    <h3>🧠 AI CO₂ Forecast (Chronos)</h3>
+    <p class="note">
+    Enter recent daily CO₂ values (comma-separated) to forecast future emissions
+   </p>
+
+   <input
+    id="co2Input"
+      placeholder="e.g. 110, 123, 118, 121, 119"
+   style="width:100%; padding:12px; margin-bottom:10px;"
+   >
+
+   <button onclick="runChronosForecast()" style="width:100%;">
+   Forecast CO₂
+   </button>
+
+   <canvas id="forecastChart" height="120"></canvas>
+
+
+      <!-- CHRONOS FORECAST -->
+      <h3>🧠 AI CO₂ Forecast (Chronos)</h3>
+      <p class="note">
+        Forecast generated using a time-series AI model on driving behavior
+      </p>
+
+    
+
+      <p class="note" id="note"></p>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
