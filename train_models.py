@@ -8,6 +8,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.preprocessing import LabelEncoder
 from sklearn.metrics import r2_score, mean_squared_error
+from sklearn.metrics import mean_absolute_error
 
 # =========================
 # Helper function
@@ -80,6 +81,7 @@ yc_pred = car_model.predict(Xc_test)
 print("CAR MODEL PERFORMANCE")
 print("R2 Score:", round(r2_score(yc_test, yc_pred), 3))
 print("RMSE:", round(mean_squared_error(yc_test, yc_pred, squared=False), 2))
+print("MAE:", round(mean_absolute_error(yc_test, yc_pred), 2))
 
 joblib.dump(car_model, os.path.join(MODEL_DIR, "car_mpg_model.pkl"))
 joblib.dump(car_encoders, os.path.join(MODEL_DIR, "car_encoders.pkl"))
@@ -137,6 +139,7 @@ yb_pred = bike_model.predict(Xb_test)
 print("BIKE MODEL PERFORMANCE")
 print("R2 Score:", round(r2_score(yb_test, yb_pred), 3))
 print("RMSE:", round(mean_squared_error(yb_test, yb_pred, squared=False), 2))
+print("MAE:", round(mean_absolute_error(yb_test, yb_pred), 2))
 
 joblib.dump(bike_model, os.path.join(MODEL_DIR, "bike_mileage_model.pkl"))
 joblib.dump(bike_encoders, os.path.join(MODEL_DIR, "bike_encoders.pkl"))

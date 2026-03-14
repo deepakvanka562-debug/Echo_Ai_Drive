@@ -7,6 +7,12 @@ import re
 import random
 from datetime import datetime, timedelta
 from sklearn.linear_model import LinearRegression
+from dotenv import load_dotenv
+import requests
+
+load_dotenv()
+
+ORS_API_KEY = os.getenv("ORS_API_KEY")
 
 app = Flask(__name__)
 
@@ -184,6 +190,51 @@ def forecast_co2(series, horizon=7):
 def home():
     return render_template("index.html")
 
+@app.route("/get_routes", methods=["POST"])
+def get_routes():
+    data = request.json
+    start = data["start"]
+    end = data["end"]
+
+    url = "https://api.openrouteservice.org/v2/directions/driving-car"
+
+    headers = {
+        "Authorization": ORS_API_KEY,
+        "Content-Type": "application/json"
+    }
+
+    body = {
+        "coordinates": [start, end],
+        "alternative_routes": {
+            "target_count": 2,
+            "weight_factor": 1.4,
+            "share_factor": 0.6
+        }
+    }
+
+    # 🔹 Step 1: Call ORS
+    response = requests.post(url, json=body, headers=headers)
+
+    # 🔹 Step 2: Convert to JSON
+    routes_data = response.json()
+    print("ORS RESPONSE:", routes_data)
+
+    # 🔹 If ORS returned error, return it directly
+    if "routes" not in routes_data:
+        return routes_data
+
+    predicted_mileage = 18  # temporary
+
+    # 🔹 Step 3: Add CO2 Calculation
+    for route in routes_data["routes"]:
+        distance_km = route["summary"]["distance"] / 1000
+        fuel_used = distance_km / predicted_mileage
+        co2 = fuel_used * 2.31
+        route["co2"] = co2
+
+    # 🔹 Step 4: Return modified JSON
+    return routes_data
+
 @app.route("/predict", methods=["POST"])
 def predict():
     try:
@@ -254,6 +305,8 @@ def predict():
         )
 
         future_7 = forecast_co2(daily_series, 7)
+
+
 
         return jsonify({
             "predicted_mileage": round(mileage,2),

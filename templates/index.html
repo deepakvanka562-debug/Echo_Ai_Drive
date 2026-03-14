@@ -175,5 +175,81 @@
 
   <!-- JS -->
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+  <input type="text" id="start" placeholder="Enter Start Location">
+  <input type="text" id="end" placeholder="Enter Destination">
+  <button onclick="getRoute()">Find Eco Route</button>
+
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<div id="map" style="height: 500px;"></div>
+
+<script>
+var map = L.map('map').setView([13.0827, 80.2707], 10);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+}).addTo(map);
+
+async function getRoute() {
+
+    const startLocation = document.getElementById("start").value;
+    const endLocation = document.getElementById("end").value;
+
+    const startRes = await fetch("/geocode", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({location: startLocation})
+    });
+
+    const endRes = await fetch("/geocode", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({location: endLocation})
+    });
+
+    const startData = await startRes.json();
+    const endData = await endRes.json();
+
+    fetch("/get_routes", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            start: startData.coordinates,
+            end: endData.coordinates
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        let lowestCO2 = Infinity;
+        let bestRouteIndex = 0;
+
+        data.features.forEach((route, index) => {
+            if (route.properties.co2 < lowestCO2) {
+                lowestCO2 = route.properties.co2;
+                bestRouteIndex = index;
+            }
+        });
+
+        data.features.forEach((route, index) => {
+
+            var coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
+            var color = index === bestRouteIndex ? "green" : "gray";
+
+            L.polyline(coords, {color: color, weight: 6})
+                .bindPopup(
+                    "Distance: " + (route.properties.summary.distance/1000).toFixed(2) + " km<br>" +
+                    "CO2: " + route.properties.co2.toFixed(2) + " kg"
+                )
+                .addTo(map);
+        });
+
+    });
+}
+</script>
+
 </body>
 </html>
