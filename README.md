@@ -1,4 +1,4 @@
-# EcoDrive AI
+# Echo AI Drive - EcoDrive AI
 
 Machine Learning-based system for fuel efficiency prediction, eco-driving optimization, and carbon emission forecasting.
 
