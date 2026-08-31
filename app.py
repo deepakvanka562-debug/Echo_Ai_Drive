@@ -9,6 +9,8 @@ from datetime import datetime, timedelta
 from sklearn.linear_model import LinearRegression
 from dotenv import load_dotenv
 import requests
+from routes.geocode_api import geocode_bp
+from routes.route_api import route_bp
 
 load_dotenv()
 
@@ -41,6 +43,9 @@ bike_encoders = joblib.load(os.path.join(MODEL_DIR, "bike_encoders.pkl"))
 behavior_co2_model = joblib.load("behavior_co2_model.pkl")
 driver_type_model = joblib.load("driver_type_model.pkl")
 driver_scaler = joblib.load("driver_scaler.pkl")
+
+app.register_blueprint(geocode_bp)
+app.register_blueprint(route_bp)
 
 # =========================
 # UTILITIES
@@ -189,51 +194,6 @@ def forecast_co2(series, horizon=7):
 @app.route("/")
 def home():
     return render_template("index.html")
-
-@app.route("/get_routes", methods=["POST"])
-def get_routes():
-    data = request.json
-    start = data["start"]
-    end = data["end"]
-
-    url = "https://api.openrouteservice.org/v2/directions/driving-car"
-
-    headers = {
-        "Authorization": ORS_API_KEY,
-        "Content-Type": "application/json"
-    }
-
-    body = {
-        "coordinates": [start, end],
-        "alternative_routes": {
-            "target_count": 2,
-            "weight_factor": 1.4,
-            "share_factor": 0.6
-        }
-    }
-
-    # 🔹 Step 1: Call ORS
-    response = requests.post(url, json=body, headers=headers)
-
-    # 🔹 Step 2: Convert to JSON
-    routes_data = response.json()
-    print("ORS RESPONSE:", routes_data)
-
-    # 🔹 If ORS returned error, return it directly
-    if "routes" not in routes_data:
-        return routes_data
-
-    predicted_mileage = 18  # temporary
-
-    # 🔹 Step 3: Add CO2 Calculation
-    for route in routes_data["routes"]:
-        distance_km = route["summary"]["distance"] / 1000
-        fuel_used = distance_km / predicted_mileage
-        co2 = fuel_used * 2.31
-        route["co2"] = co2
-
-    # 🔹 Step 4: Return modified JSON
-    return routes_data
 
 @app.route("/predict", methods=["POST"])
 def predict():

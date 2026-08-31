@@ -172,6 +172,7 @@
       <p class="note" id="note"></p>
     </div>
   </div>
+  <script src="https://unpkg.com/@mapbox/polyline@1.1.1/src/polyline.js"></script>
 
   <!-- JS -->
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
@@ -183,6 +184,54 @@
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<div id="routeComparison" style="
+   background:white;
+   padding:14px;
+   border-radius:10px;
+   margin-bottom:12px;
+   box-shadow:0 2px 6px rgba(0,0,0,0.2);
+   display:none;
+">
+
+<b>Route Comparison</b>
+
+<div id="ecoRouteInfo" style="margin-top:8px;"></div>
+
+<div id="altRouteInfo" style="margin-top:8px;"></div>
+
+<div id="co2Saved" style="
+   margin-top:10px;
+   font-weight:bold;
+   color:#16a34a;
+"></div>
+
+</div>
+
+<div id="ecoRecommendation" style="
+    background:#e8f5e9;
+    padding:14px;
+    border-radius:10px;
+    margin-bottom:15px;
+    font-weight:bold;
+    display:none;
+    box-shadow:0 2px 6px rgba(0,0,0,0.15);
+"></div>
+
+<div id="routeLegend" style="
+    background:white;
+    padding:10px;
+    margin-top:10px;
+    border-radius:8px;
+    width:fit-content;
+    box-shadow:0 2px 6px rgba(0,0,0,0.2);
+">
+<b>Route Legend</b><br>
+<span style="color:green;">🟢 Eco Route (Lowest CO₂)</span><br>
+<span style="color:blue;">🔵 Alternative Route</span>
+</div>
+
+<div id="map" style="height: 500px;"></div>
 
 <div id="map" style="height: 500px;"></div>
 
@@ -224,27 +273,63 @@ async function getRoute() {
     .then(res => res.json())
     .then(data => {
 
+        if (!data.routes) {
+            alert("No routes found");
+            return;
+        }
+
         let lowestCO2 = Infinity;
         let bestRouteIndex = 0;
 
-        data.features.forEach((route, index) => {
-            if (route.properties.co2 < lowestCO2) {
-                lowestCO2 = route.properties.co2;
+        // 🔹 Find eco route
+        data.routes.forEach((route, index) => {
+            if (route.co2 < lowestCO2) {
+                lowestCO2 = route.co2;
                 bestRouteIndex = index;
             }
         });
 
-        data.features.forEach((route, index) => {
+        let ecoRoute = data.routes[bestRouteIndex];
+        let altRoute = data.routes.length > 1 ? data.routes[bestRouteIndex === 0 ? 1 : 0] : null;
 
-            var coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
-            var color = index === bestRouteIndex ? "green" : "gray";
+        // 🔥 ROUTE COMPARISON PANEL (FIXED POSITION)
+        const panel = document.getElementById("routeComparison");
+        panel.style.display = "block";
 
-            L.polyline(coords, {color: color, weight: 6})
+        document.getElementById("ecoRouteInfo").innerHTML =
+            "🟢 <b>Eco Route</b><br>" +
+            "Distance: " + (ecoRoute.summary.distance/1000).toFixed(2) + " km<br>" +
+            "CO₂: " + ecoRoute.co2.toFixed(2) + " kg";
+
+        if (altRoute) {
+
+            document.getElementById("altRouteInfo").innerHTML =
+                "🔵 <b>Alternative Route</b><br>" +
+                "Distance: " + (altRoute.summary.distance/1000).toFixed(2) + " km<br>" +
+                "CO₂: " + altRoute.co2.toFixed(2) + " kg";
+
+            let saved = (altRoute.co2 - ecoRoute.co2).toFixed(2);
+
+            document.getElementById("co2Saved").innerHTML =
+                "🌱 CO₂ Saved: " + saved + " kg";
+        }
+
+        // 🔹 DRAW ROUTES
+        data.routes.forEach((route, index) => {
+
+            let decoded = polyline.decode(route.geometry);
+            let coords = decoded.map(c => [c[0], c[1]]);
+
+            let color = index === bestRouteIndex ? "#16a34a" : "#3b82f6";
+
+            let line = L.polyline(coords, {color: color, weight: 6})
                 .bindPopup(
-                    "Distance: " + (route.properties.summary.distance/1000).toFixed(2) + " km<br>" +
-                    "CO2: " + route.properties.co2.toFixed(2) + " kg"
+                    "Distance: " + (route.summary.distance/1000).toFixed(2) + " km<br>" +
+                    "CO₂: " + route.co2.toFixed(2) + " kg"
                 )
                 .addTo(map);
+
+            map.fitBounds(line.getBounds());
         });
 
     });
